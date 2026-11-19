@@ -19,6 +19,10 @@ namespace AmtPtpControlPanel.WinUI3
         public int PalmRejection = 0;
         public int InvertMovement = 0;
         public int AllowNonAdminAccess = 0;
+        // 0: Windows Settings (click force, haptic intensity) decide the click feedback once Windows
+        // sends them; FeedbackClick/FeedbackRelease are the fallback (e.g. Windows 10). 1: always use
+        // FeedbackClick/FeedbackRelease.
+        public int OverrideWindowsHaptics = 0;
     }
 
     public static class SettingsService
@@ -47,6 +51,7 @@ namespace AmtPtpControlPanel.WinUI3
             "PalmRejection",
             "InvertMovement",
             "AllowNonAdminAccess",
+            "OverrideWindowsHaptics",
         };
 
         public static TrackpadSettings Load()
@@ -73,6 +78,7 @@ namespace AmtPtpControlPanel.WinUI3
                     s.PalmRejection = Get("PalmRejection", s.PalmRejection);
                     s.InvertMovement = Get("InvertMovement", s.InvertMovement);
                     s.AllowNonAdminAccess = Get("AllowNonAdminAccess", s.AllowNonAdminAccess);
+                    s.OverrideWindowsHaptics = Get("OverrideWindowsHaptics", s.OverrideWindowsHaptics);
                 }
             }
             catch
@@ -177,6 +183,7 @@ namespace AmtPtpControlPanel.WinUI3
                     parameters.SetValue("PalmRejection", s.PalmRejection);
                     parameters.SetValue("InvertMovement", s.InvertMovement);
                     parameters.SetValue("AllowNonAdminAccess", s.AllowNonAdminAccess);
+                    parameters.SetValue("OverrideWindowsHaptics", s.OverrideWindowsHaptics);
                 }
             }
         }
