@@ -86,6 +86,9 @@ typedef struct _DEVICE_CONTEXT
     // starts or restarts, cleared in D0 exit (power-down and surprise removal), which also stops
     // the timer. Arm the timer only through PtpFilterArmRecoveryTimer.
     volatile LONG RecoveryTimerAllowed;
+    // 1 from arming the recovery timer until its callback starts, so a later arm does not push
+    // back the due time (WdfTimerStart restarts a pending timer).
+    volatile LONG RecoveryTimerPending;
 
     // Device State. TRUE while transport reads may be issued. Set when self-managed I/O starts
     // or restarts, before the multitouch configuration has run; cleared on D0 exit and on a

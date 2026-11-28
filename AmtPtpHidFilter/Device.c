@@ -246,6 +246,8 @@ PtpFilterDeviceD0Exit(
     // configured after the reset below.
     InterlockedExchange(&deviceContext->RecoveryTimerAllowed, 0);
     WdfTimerStop(deviceContext->HidTransportRecoveryTimer, TRUE);
+    // A timer stopped before it fired leaves this set: clear it, or the next start can't arm.
+    InterlockedExchange(&deviceContext->RecoveryTimerPending, 0);
 
     // Reset device state
     deviceContext->DeviceConfigured = FALSE;
@@ -878,6 +880,13 @@ PtpFilterArmRecoveryTimer(
         return;
     }
 
+    // Keep the earliest due time. WdfTimerStart restarts a pending timer, and every mouse-mode
+    // frame arms it, so a pad in mouse mode that kept sending frames (about 90 a second while
+    // touched) pushed the multitouch switch back until the user let go for 3 seconds.
+    if (InterlockedCompareExchange(&DeviceContext->RecoveryTimerPending, 1, 0) != 0) {
+        return;
+    }
+
     WdfTimerStart(DeviceContext->HidTransportRecoveryTimer, DueTime);
 }
 
@@ -892,6 +901,9 @@ PtpFilterRecoveryTimerCallback(
 
     device = WdfTimerGetParentObject(Timer);
     deviceContext = PtpFilterGetContext(device);
+
+    // Fired: from here on an arm schedules the next callback
+    InterlockedExchange(&deviceContext->RecoveryTimerPending, 0);
 
     if (InterlockedCompareExchange(&deviceContext->RecoveryTimerAllowed, 0, 0) == 0) {
         TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DEVICE, "%!FUNC! Device not in D0, not configuring");
