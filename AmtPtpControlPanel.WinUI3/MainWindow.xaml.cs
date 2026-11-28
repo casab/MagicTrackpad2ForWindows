@@ -15,6 +15,9 @@ namespace AmtPtpControlPanel.WinUI3
     {
         private bool _updatingLanguageCombo;
         private bool _updatingLiveViewOptions;
+        // The Windows mode was loaded with Maximum feedback as its fallback. The slider can't show
+        // Maximum, so keep it on Apply until the user changes the macOS options.
+        private bool _maximumFallback;
 
         public MainWindow()
         {
@@ -319,6 +322,9 @@ namespace AmtPtpControlPanel.WinUI3
                     FeedbackSlider.Value = 1;
             }
 
+            _maximumFallback = s.ButtonDisabled == 0 && s.OverrideWindowsHaptics == 0 &&
+                               s.FeedbackClick == 0xffffff && s.FeedbackRelease == 0xffffff;
+
             if (s.StopPressure == -1 && s.StopSize == -1)
             {
                 StopDoNothing.IsChecked = true;
@@ -414,6 +420,18 @@ namespace AmtPtpControlPanel.WinUI3
             FeedbackSlider.IsEnabled = macEnabled;
 
             UpdateWindowsHapticTexts();
+        }
+
+        // The user picked a macOS click, so it replaces a Maximum fallback.
+        private void MacOSFallback_Changed(object sender, RoutedEventArgs e)
+        {
+            _maximumFallback = false;
+        }
+
+        private void FeedbackSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            // Only a change the user makes: LoadSettings sets the value before it sets the flag.
+            _maximumFallback = false;
         }
 
         private void StopOptions_Checked(object sender, RoutedEventArgs e)
@@ -525,6 +543,14 @@ namespace AmtPtpControlPanel.WinUI3
             }
             else if (MaximumFeedback.IsChecked == true)
             {
+                s.ButtonDisabled = 0;
+                s.FeedbackClick = 0xffffff;
+                s.FeedbackRelease = 0xffffff;
+            }
+            else if (WindowsHapticSettings.IsChecked == true && _maximumFallback)
+            {
+                // Windows mode on a PC that used Maximum: keep it for when Windows doesn't send
+                // its settings (Windows 10, older Windows 11), instead of what the slider shows.
                 s.ButtonDisabled = 0;
                 s.FeedbackClick = 0xffffff;
                 s.FeedbackRelease = 0xffffff;

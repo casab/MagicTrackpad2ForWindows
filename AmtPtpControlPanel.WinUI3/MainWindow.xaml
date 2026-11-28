@@ -299,7 +299,8 @@
                                     SnapsTo="Ticks"
                                     StepFrequency="1"
                                     TickFrequency="1"
-                                    Value="1" />
+                                    Value="1"
+                                    ValueChanged="FeedbackSlider_ValueChanged" />
 
                                 <Grid Width="360" HorizontalAlignment="Left">
                                     <Grid.ColumnDefinitions>
@@ -329,7 +330,7 @@
                                 </Grid>
                             </StackPanel>
 
-                            <CheckBox x:Name="SilentClicking" Content="Silent clicking" VerticalAlignment="Center" />
+                            <CheckBox x:Name="SilentClicking" Content="Silent clicking" VerticalAlignment="Center" Click="MacOSFallback_Changed" />
                         </StackPanel>
                     </StackPanel>
                     </Expander>
