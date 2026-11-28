@@ -531,12 +531,26 @@ PtpFilterInputRequestCompletionCallback(
 
 	PtpFilterInputParseReport(responseBuffer, responseLength, deviceContext);
 
+	// A frame that completed no upstream read (a mouse-mode frame before the multitouch switch,
+	// a battery or other vendor packet, a malformed or not yet expected frame) used up a
+	// transport read that nothing else reissues. After two of them none is pending, and input
+	// stops until the recovery timer replenishes the reads. Top them back up from the work item,
+	// not inline: a read that completes synchronously would recurse into this routine.
+	{
+		ULONG queuedRequests = 0;
+
+		WdfIoQueueGetState(deviceContext->HidReadQueue, &queuedRequests, NULL);
+		if ((LONG)queuedRequests > deviceContext->OutstandingTransportReads) {
+			WdfWorkItemEnqueue(deviceContext->HidTransportRecoveryWorkItem);
+		}
+	}
+
 cleanup:
 	WdfObjectDelete(Request);
 	if (finishedMemory != NULL) {
 		WdfObjectDelete(finishedMemory);
 	}
 
-	// We don't issue new request here (unless it's a spurious request - which is handled earlier) to
-	// keep the request pipe go through one-way.
+	// Frames that completed an upstream read are not reissued here: the next upstream read
+	// replenishes, which keeps one transport read per queued upstream read.
 }
