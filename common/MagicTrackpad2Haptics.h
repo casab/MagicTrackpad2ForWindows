@@ -41,20 +41,18 @@
 //   - The pad varies mostly in strength, not in character. Chaining pulses (MT2_HAPTIC_PULSE_GAP_MS apart)
 //     is what makes a waveform feel different: two rising pulses read as "growing", and a double tap is
 //     distinct from any single pulse.
-//   - Tuning session 2026-11-18: Hover, Collide, Align and Step kept their values (a fainter Hover,
-//     03 00 00, was tried and rejected); Grow became two rising pulses, 10 00 00 then 1E 08 08.
+//   - Tuning session 2026-11-18: a fainter Hover, 03 00 00, was tried and rejected.
+//   - Maintainer feedback 2026-11-22 (Lightning pad, PID 0x0265): Collide 18 00 00, Align 15 14 00,
+//     Step 22 0A 0D, and Grow as one medium pulse, 17 06 06, instead of two rising ones.
 //
-// To recalibrate, use tools\HapticsLab (see its README.md):
-//   1. It reads the table below, and has one tab per part of the haptics (click force, click feedback,
-//      haptic signals, signal strength). Each tab says where Windows uses the values and what to feel for,
-//      lets you try candidates on the pad without rebuilding, and keeps your picks and notes between
-//      sessions. Its "Save to header" tab rewrites only the calibration table section of this file.
-//   2. Rebuild and reinstall both drivers, then confirm on HapticsLab's "Driver check" tab, which goes
-//      through the same HID reports Windows uses (tools\haptic_shc_test.py does that from the command line).
-//   Nothing else needs to change: the HID descriptor ranges are independent of these values. Keep the layout
-//   of the calibration table section as it is; HapticsLab parses and regenerates it.
-//   If a waveform is added or removed, update MT2_HAPTIC_WAVEFORM_COUNT, Mt2HapticWaveforms[], the ordinal
-//   usage range in MT2_HAPTICS_PTP_TLC_ITEMS (see the C_ASSERT below) and HapticsLab's waveform list together.
+// To recalibrate:
+//   1. Try candidate pulses without rebuilding: tools\haptic_test.py fires any pulse through the drivers'
+//      direct actuation interface, in the FeedbackClick encoding (22 0A 0D is 0x0D0A22).
+//   2. Put the values you like in the table below, rebuild and reinstall both drivers, then fire the
+//      installed waveforms through the same HID reports Windows uses with tools\haptic_shc_test.py.
+//   Nothing else needs to change: the HID descriptor ranges are independent of these values.
+//   If a waveform is added or removed, update MT2_HAPTIC_WAVEFORM_COUNT, Mt2HapticWaveforms[] and the ordinal
+//   usage range in MT2_HAPTICS_PTP_TLC_ITEMS (see the C_ASSERT below) together.
 // =====================================================================================================
 #pragma once
 
