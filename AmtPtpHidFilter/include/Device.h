@@ -82,6 +82,10 @@ typedef struct _DEVICE_CONTEXT
     volatile LONG OutstandingTransportReads;
     // Set while PtpFilterRecoveryTimerCallback is configuring the device.
     volatile LONG ConfigurationInProgress;
+    // 1 while the device is in D0 and the recovery timer may run: set when self-managed I/O
+    // starts or restarts, cleared in D0 exit (power-down and surprise removal), which also stops
+    // the timer. Arm the timer only through PtpFilterArmRecoveryTimer.
+    volatile LONG RecoveryTimerAllowed;
 
     // Device State. TRUE while transport reads may be issued. Set when self-managed I/O starts
     // or restarts, before the multitouch configuration has run; cleared on D0 exit and on a
@@ -145,6 +149,12 @@ PtpFilterConfigureMultiTouch(
 VOID
 PtpFilterRecoveryTimerCallback(
     WDFTIMER Timer
+);
+
+VOID
+PtpFilterArmRecoveryTimer(
+    _In_ PDEVICE_CONTEXT DeviceContext,
+    _In_ LONGLONG DueTime
 );
 
 NTSTATUS

@@ -106,7 +106,7 @@ PtpFilterInputIssueTransportRequest(
 		// Typically this should not fail for USB transport.
 		TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! WdfRequestCreate fails, status = %!STATUS!", status);
 		deviceContext->DeviceConfigured = FALSE;
-		WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_SEC(3));
+		PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_SEC(3));
 		return FALSE;
 	}
 
@@ -156,7 +156,7 @@ PtpFilterInputIssueTransportRequest(
 		// Retry after 3 seconds, in case this is a transportation issue.
 		TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! WdfRequestSend failed, status = %!STATUS!", WdfRequestGetStatus(hidReadRequest));
 		deviceContext->DeviceConfigured = FALSE;
-		WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_SEC(3));
+		PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_SEC(3));
 
 		if (hidReadOutputMemory != NULL) {
 			WdfObjectDelete(hidReadOutputMemory);
@@ -252,7 +252,7 @@ PtpFilterInputParseMT2Report(
 		(BufferLength - sizeof(TRACKPAD_REPORT_TYPE5)) % sizeof(TRACKPAD_FINGER_TYPE5) != 0)
 	{
 		TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_INPUT, "%!FUNC! Malformed input received. Length = %llu. Attempt to reconfigure the device.", BufferLength);
-		WdfTimerStart(DeviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_SEC(3));
+		PtpFilterArmRecoveryTimer(DeviceContext, WDF_REL_TIMEOUT_IN_SEC(3));
 		return;
 	}
 
@@ -465,7 +465,7 @@ PtpFilterInputParseReport(
 		{
 			TraceEvents(TRACE_LEVEL_WARNING, TRACE_INPUT,
 				"%!FUNC! Mouse Packet - Setting Wellspring mode");
-			WdfTimerStart(DeviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_SEC(3));
+			PtpFilterArmRecoveryTimer(DeviceContext, WDF_REL_TIMEOUT_IN_SEC(3));
 		}
 		break;
 

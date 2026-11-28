@@ -239,6 +239,14 @@ PtpFilterDeviceD0Exit(
     TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DEVICE, "%!FUNC! Entry");
     deviceContext = PtpFilterGetContext(Device);
 
+    // Stop reconfiguring the pad. After a power-down or a surprise removal, a SET_FEATURE from the
+    // timer makes the Bluetooth stack page the pad again: it re-paired a pad the user had just
+    // removed in Settings, and the new pairing then collided with the half-removed device. Wait
+    // for a callback in progress (at most one configuration timeout), so it can't mark the pad
+    // configured after the reset below.
+    InterlockedExchange(&deviceContext->RecoveryTimerAllowed, 0);
+    WdfTimerStop(deviceContext->HidTransportRecoveryTimer, TRUE);
+
     // Reset device state
     deviceContext->DeviceConfigured = FALSE;
     InterlockedExchange(&deviceContext->HapticsReady, 0);
@@ -323,7 +331,8 @@ PtpFilterSelfManagedIoInit(
     // and after a fresh pairing the pad may never acknowledge the first SET_FEATURE, which
     // held the start (and the touch pad above it) until the Bluetooth link dropped. Allow
     // reads now: the pad may still be in multitouch mode from its previous host.
-    WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_SEC(1));
+    InterlockedExchange(&deviceContext->RecoveryTimerAllowed, 1);
+    PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_SEC(1));
 
     // Stamp last query performance counter
     KeQueryPerformanceCounter(&deviceContext->LastReportTime);
@@ -367,7 +376,8 @@ PtpFilterSelfManagedIoRestart(
     if (deviceContext->IsHidIoDetourCompleted) {
         // As in self-managed IO init, do not block the power-up path on the pad: the
         // recovery timer reconfigures it.
-        WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_SEC(1));
+        InterlockedExchange(&deviceContext->RecoveryTimerAllowed, 1);
+        PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_SEC(1));
     }
     else {
         TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! HID detour should already complete here");
@@ -854,6 +864,23 @@ exit:
     return status;
 }
 
+// Arms the recovery timer while the device is in D0. Once D0 exit has stopped the timer, an arm
+// from a read completion or a packet is dropped, and one that raced with D0 exit fires a callback
+// that does nothing. Callable at IRQL <= DISPATCH_LEVEL.
+VOID
+PtpFilterArmRecoveryTimer(
+    _In_ PDEVICE_CONTEXT DeviceContext,
+    _In_ LONGLONG DueTime
+)
+{
+    if (InterlockedCompareExchange(&DeviceContext->RecoveryTimerAllowed, 0, 0) == 0) {
+        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DEVICE, "%!FUNC! Device not in D0, recovery timer not armed");
+        return;
+    }
+
+    WdfTimerStart(DeviceContext->HidTransportRecoveryTimer, DueTime);
+}
+
 VOID
 PtpFilterRecoveryTimerCallback(
     WDFTIMER Timer
@@ -865,6 +892,11 @@ PtpFilterRecoveryTimerCallback(
 
     device = WdfTimerGetParentObject(Timer);
     deviceContext = PtpFilterGetContext(device);
+
+    if (InterlockedCompareExchange(&deviceContext->RecoveryTimerAllowed, 0, 0) == 0) {
+        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DEVICE, "%!FUNC! Device not in D0, not configuring");
+        return;
+    }
 
     if (!deviceContext->IsHidIoDetourCompleted) {
         TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! HID detour not completed, not configuring");
@@ -888,7 +920,7 @@ PtpFilterRecoveryTimerCallback(
     else {
         // Retry after 2 seconds. Reads keep flowing if they were already allowed.
         TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! PtpFilterConfigureMultiTouch failed, Status = %!STATUS!", status);
-        WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_SEC(2));
+        PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_SEC(2));
     }
     InterlockedExchange(&deviceContext->ConfigurationInProgress, 0);
 

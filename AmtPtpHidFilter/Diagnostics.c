@@ -39,7 +39,7 @@ PtpFilterDiagnosticsInputIssueRequest(
 	if (!NT_SUCCESS(status))
 	{
 		TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! WdfRequestCreate fails, status = %!STATUS!",status);
-		WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_US(200));
+		PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_US(200));
 		return;
 	}
 
@@ -48,7 +48,7 @@ PtpFilterDiagnosticsInputIssueRequest(
 	{
 		TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! WdfMemoryCreateFromLookaside fails, status = %!STATUS!", status);
 		WdfObjectDelete(hidReadRequest);
-		WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_US(200));
+		PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_US(200));
 		return;
 	}
 
@@ -91,7 +91,7 @@ PtpFilterDiagnosticsInputIssueRequest(
 	if (!requestStatus)
 	{
 		TraceEvents(TRACE_LEVEL_ERROR, TRACE_DEVICE, "%!FUNC! AmtPtpSpiInputRoutineWorker request failed to sent");
-		WdfTimerStart(deviceContext->HidTransportRecoveryTimer, WDF_REL_TIMEOUT_IN_US(50));
+		PtpFilterArmRecoveryTimer(deviceContext, WDF_REL_TIMEOUT_IN_US(50));
 
 		if (hidReadOutputMemory != NULL) {
 			WdfObjectDelete(hidReadOutputMemory);
