@@ -589,6 +589,7 @@ PtpFilterApplyHapticFeedback(
     PDEVICE_CONTEXT deviceContext;
     PDRIVER_CONTEXT driverContext;
     LONG windowsState;
+    BOOLEAN overrideWindows;
     BOOLEAN useWindows;
     ULONG feedbackClick;
     ULONG feedbackRelease;
@@ -600,9 +601,13 @@ PtpFilterApplyHapticFeedback(
 
     WdfWaitLockAcquire(deviceContext->HapticApplyLock, NULL);
 
+    // A disabled button keeps the registry waveform (the "Disable feedback" preset is silent):
+    // Windows' settings would otherwise make the pad click without a button press being reported.
+    overrideWindows = driverContext->OverrideWindowsHaptics || driverContext->ButtonDisabled;
+
     windowsState = InterlockedCompareExchange(&deviceContext->WindowsHapticState, 0, 0);
-    useWindows = !driverContext->OverrideWindowsHaptics && MT2_HAPTIC_STATE_IS_VALID(windowsState);
-    Mt2HapticResolveClick(driverContext->OverrideWindowsHaptics, MT2_HAPTIC_STATE_IS_VALID(windowsState),
+    useWindows = !overrideWindows && MT2_HAPTIC_STATE_IS_VALID(windowsState);
+    Mt2HapticResolveClick(overrideWindows, MT2_HAPTIC_STATE_IS_VALID(windowsState),
         MT2_HAPTIC_STATE_THRESHOLD(windowsState), MT2_HAPTIC_STATE_INTENSITY(windowsState),
         driverContext->FeedbackClick, driverContext->FeedbackRelease, &feedbackClick, &feedbackRelease);
 
@@ -611,8 +616,8 @@ PtpFilterApplyHapticFeedback(
             MT2_HAPTIC_STATE_THRESHOLD(windowsState), MT2_HAPTIC_STATE_INTENSITY(windowsState), feedbackClick, feedbackRelease);
     }
     else {
-        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DEVICE, "%!FUNC! Driver settings (override %d, Windows values %d): click 0x%06lX, release 0x%06lX",
-            driverContext->OverrideWindowsHaptics, MT2_HAPTIC_STATE_IS_VALID(windowsState), feedbackClick, feedbackRelease);
+        TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DEVICE, "%!FUNC! Driver settings (override %d, button disabled %d, Windows values %d): click 0x%06lX, release 0x%06lX",
+            driverContext->OverrideWindowsHaptics, driverContext->ButtonDisabled, MT2_HAPTIC_STATE_IS_VALID(windowsState), feedbackClick, feedbackRelease);
     }
 
     PtpFilterSetHapticFeedback(Device, feedbackClick, feedbackRelease);

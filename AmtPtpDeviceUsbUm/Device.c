@@ -1135,7 +1135,9 @@ AmtPtpApplyHapticFeedback(
 	WdfWaitLockAcquire(DeviceContext->HapticLock, NULL);
 
 	windowsState = InterlockedCompareExchange(&DeviceContext->WindowsHapticState, 0, 0);
-	overrideWindows = ReadSettingValue(L"OverrideWindowsHaptics", 0) ? TRUE : FALSE;
+	// A disabled button keeps the registry waveform (the "Disable feedback" preset is silent):
+	// Windows' settings would otherwise make the pad click without a button press being reported.
+	overrideWindows = (ReadSettingValue(L"OverrideWindowsHaptics", 0) || ReadSettingValue(L"ButtonDisabled", 0)) ? TRUE : FALSE;
 	Mt2HapticResolveClick(
 		overrideWindows,
 		MT2_HAPTIC_STATE_IS_VALID(windowsState),
