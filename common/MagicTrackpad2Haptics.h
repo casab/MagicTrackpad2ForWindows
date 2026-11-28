@@ -133,10 +133,10 @@ static const MT2_HAPTIC_WAVEFORM Mt2HapticWaveforms[MT2_HAPTIC_WAVEFORM_COUNT] =
 	{ HAPTIC_WAVEFORM_PRESS,   15, 1, { { 0x17, 0x06, 0x06 } } },                   // = the medium click
 	{ HAPTIC_WAVEFORM_RELEASE, 15, 1, { { 0x14, 0x00, 0x00 } } },                   // = the medium release
 	{ HAPTIC_WAVEFORM_HOVER,   15, 1, { { 0x0C, 0x00, 0x00 } } },                   // weakest that is clearly felt
-	{ HAPTIC_WAVEFORM_COLLIDE, 15, 1, { { 0x14, 0x00, 0x00 } } },                   // soft
-	{ HAPTIC_WAVEFORM_ALIGN,   15, 1, { { 0x15, 0x04, 0x04 } } },                   // crisp, light
-	{ HAPTIC_WAVEFORM_STEP,    15, 1, { { 0x1E, 0x08, 0x08 } } },                   // firm
-	{ HAPTIC_WAVEFORM_GROW,    45, 2, { { 0x10, 0x00, 0x00 }, { 0x1E, 0x08, 0x08 } } }, // rising: weak, then firm
+	{ HAPTIC_WAVEFORM_COLLIDE, 15, 1, { { 0x18, 0x00, 0x00 } } },                   // soft
+	{ HAPTIC_WAVEFORM_ALIGN,   15, 1, { { 0x15, 0x14, 0x00 } } },                   // crisp, light
+	{ HAPTIC_WAVEFORM_STEP,    15, 1, { { 0x22, 0x0A, 0x0D } } },                   // firm
+	{ HAPTIC_WAVEFORM_GROW,    15, 1, { { 0x17, 0x06, 0x06 } } },                   // one medium pulse
 };
 
 // Time between the starts of chained pulses. Over Bluetooth a send takes about 70 ms, so pulses
